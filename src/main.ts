@@ -5,11 +5,7 @@ import App from './App.vue'
 createApp(App).mount('#app')
 
 // const a = 100
-const fun = () => 
-  
-  {
-
-    
+const fun = () => {
   console.log('woaini')
 }
 fun()

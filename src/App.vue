@@ -1,15 +1,14 @@
 <template>
   <h1>hello,Myfriend</h1>
   <div class="box">
-    <h1>ddddddddd</h1>
+    <h1>我新增了一个标题哈哈哈</h1>
   </div>
 </template>
 
 <script>
 const str = 'dddd'
 for (let i = 0; i < 10; i++) {
-  console.log(i);
-
+  console.log(i)
 }
 export default {
   name: 'APP',
