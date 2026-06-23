@@ -1,0 +1,46 @@
+@use './reset.scss';
+@use './variable.scss' as *;
+
+//滚动条外观设置
+::-webkit-scrollbar{
+  width: 10px;
+}
+::-webkit-scrollbar-track{
+  background-color: $base-menu-background;
+}
+::-webkit-scrollbar-thumb{
+  width: 10px;
+  background-color: purple;
+  border-radius: 10px;
+}
+
+// src/styles/index.scss 或 src/styles/element-overrides.scss
+
+// 通过提高选择器优先级来避免使用 !important
+// body .el-popper.is-light {
+//   background: #304156;
+//   border: none;
+  
+//   .el-popper__arrow::before {
+//     background: #304156;
+//     border: none;
+//   }
+// }
+
+// body .el-menu--popup {
+//   background-color: $base-menu-background;
+  
+//   .el-menu-item {
+//     background-color: $base-menu-background;
+//     color: white;
+    
+//     &:hover {
+//       background-color: #263445;
+//     }
+    
+//     &.is-active {
+//       background-color: #263445;
+//     }
+//   }
+// }
+
