@@ -132,32 +132,24 @@ let SpuParams = ref<SpuData>({
 let allSaleAttr = ref<HasSaleAttr[]>([])
 const initHasSpuData = async (spu: SpuData) => {
   SpuParams.value = spu
-  // spu为父组件的传递过来的对象
-  //获取全部品牌数据
-  let result: AllTrademark = await reqAllTrademark()
-  //获取猴哥品牌旗下全部商品图片
-  let result1: SpuHasImg = await reqSpuImageList((spu.id as number))
-  //获取已有spu销售属性
-  let result2: SaleAttrResponseData = await reqSpuHasSaleAttr((spu.id as number))
-  console.log(result2);
+  try {
+    let result: AllTrademark = await reqAllTrademark()
+    let result1: SpuHasImg = await reqSpuImageList((spu.id as number))
+    let result2: SaleAttrResponseData = await reqSpuHasSaleAttr((spu.id as number))
+    let result3: HasSaleAttrResponseData = await reqAllSaleAttr()
 
-  //q全部spu销售属性
-  let result3: HasSaleAttrResponseData = await reqAllSaleAttr()
-
-
-  console.log(result3);
-  //存储全部品牌的数组
-  AllTradeMark.value = result.data
-  imgList.value = result1.data.map(item => {
-    return {
-      name: item.imgName,
-      url: item.imgUrl
-    }
-  })
-  //已有的销售属性
-  saleAttr.value = result2.data
-  //全部的销售属性
-  allSaleAttr.value = result3.data
+    AllTradeMark.value = result.data
+    imgList.value = result1.data.map(item => {
+      return {
+        name: item.imgName,
+        url: item.imgUrl
+      }
+    })
+    saleAttr.value = result2.data
+    allSaleAttr.value = result3.data
+  } catch {
+    ElMessage({ type: 'error', message: '获取SPU数据失败' })
+  }
 }
 
 //照片墙点击预览 按钮触发的钩子
@@ -279,32 +271,27 @@ const save = async () => {
 }
 //添加一个spu的请求方法
 const initAddSpu = async (id: number) => {
-  //清空数据
   Object.assign(SpuParams.value, {
-    category3Id: "",//三级分类名字
-    description: "", // 描述
-    spuName: "", //spu的名字
-    tmId: "", //品牌idid
+    category3Id: "",
+    description: "",
+    spuName: "",
+    tmId: "",
     spuImageList: [],
-
     spuSaleAttrList: [],
-
   });
-  // 清空照片墙，清空属性
   imgList.value = [],
     saleAttr.value = [],
-    // 清空曾经收集的属性值
     saleAttrIdAndValueName.value = ''
-  //存储id
   SpuParams.value.category3Id = id
 
-  //获取全部品牌数据
-  let result: AllTrademark = await reqAllTrademark()
-  //所有销售属性
-  let result1: HasSaleAttrResponseData = await reqAllSaleAttr()
-  //存储数组
-  AllTradeMark.value = result.data
-  allSaleAttr.value = result1.data
+  try {
+    let result: AllTrademark = await reqAllTrademark()
+    let result1: HasSaleAttrResponseData = await reqAllSaleAttr()
+    AllTradeMark.value = result.data
+    allSaleAttr.value = result1.data
+  } catch {
+    ElMessage({ type: 'error', message: '获取品牌或销售属性数据失败' })
+  }
 }
 
 //向外暴露

@@ -87,13 +87,13 @@ watch(() => CategoryStore.c3id, () => {
 //三级分类下的全部已有spu
 const getHasSpu = async (pager = 1) => {
   let result: HasSpuResponseData = await reqHasSpu(pageNo.value, pageSize.value, CategoryStore.c3id)
-  // console.log(result);
   pageNo.value = pager
 
   if (result.code == 200) {
-
     records.value = result.data.records
     total.value = result.data.total
+  } else {
+    ElMessage({ type: 'error', message: '获取SPU列表失败' })
   }
 }
 //分页器的下拉菜单
@@ -140,6 +140,8 @@ const findSku = async (row: SpuData) => {
   if (result.code == 200) {
     skuArr.value = result.data,
       show.value = true
+  } else {
+    ElMessage({ type: 'error', message: '获取SKU列表失败' })
   }
 }
 

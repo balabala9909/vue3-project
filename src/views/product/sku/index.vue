@@ -114,12 +114,12 @@ onMounted(() => {
 const getHasSku = async (pager = 1) => {
   pageNo.value = pager
   let result: SkuResponseoData = await reqSkuList(pageNo.value, pageSize.value)
-  // console.log(result);
   if (result.code == 200) {
     total.value = result.data.total;
     skuArr.value = result.data.records;
+  } else {
+    ElMessage({ type: 'error', message: '获取SKU列表失败' })
   }
-
 }
 // 当前页码大小变化 自动注入当前页数
 const handler = (num: number) => {
@@ -130,27 +130,19 @@ const handler = (num: number) => {
 }
 //上架或下架
 const updataSale = async (row: SkuData) => {
-  console.log(row.isSale);
-
-  if (row.isSale == 1) {
-    await reqCancelSale((row.id as number));
-    ElMessage({
-      type: 'success',
-      message: '下架成功'
-    })
-    row.isSale = 0
-
-    //获取更新完毕的spu
+  try {
+    if (row.isSale == 1) {
+      await reqCancelSale((row.id as number));
+      ElMessage({ type: 'success', message: '下架成功' })
+      row.isSale = 0
+    } else {
+      await reqSaleSku((row.id as number));
+      ElMessage({ type: 'success', message: '上架成功' })
+      row.isSale = 1
+    }
     getHasSku(pageNo.value)
-  } else {
-    await reqSaleSku((row.id as number));
-    ElMessage({
-      type: 'success',
-      message: '上架成功'
-    })
-    //获取更新完毕的spu
-    getHasSku(pageNo.value)
-    row.isSale = 1
+  } catch {
+    ElMessage({ type: 'error', message: row.isSale == 1 ? '下架失败' : '上架失败' })
   }
 }
 const updateSku = () => {
@@ -163,15 +155,12 @@ const updateSku = () => {
 //查看商品
 const findSku = async (row: SkuData) => {
   drawer.value = true
-  console.log(row);
-
-  let result: SkuInfoData = await reqSkuInfo((row.id as number))
-  // 存储sku
-  skuInfo.value = result.data
-  console.log(result);
-
-  // console.log(skuInfo.value);
-
+  try {
+    let result: SkuInfoData = await reqSkuInfo((row.id as number))
+    skuInfo.value = result.data
+  } catch {
+    ElMessage({ type: 'error', message: '获取商品详情失败' })
+  }
 }
 
 const RemoveSku = async (id: number) => {

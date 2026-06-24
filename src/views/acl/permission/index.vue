@@ -61,13 +61,12 @@ onMounted(() => {
   getHasPermission()
 })
 const getHasPermission = async () => {
-
   let result: PermissionResponseData = await reqAllPermission()
-  // console.log(result);
   if (result.code == 200) {
     PermissionArr.value = result.data
+  } else {
+    ElMessage({ type: 'error', message: '获取菜单数据失败' })
   }
-
 }
 //点击添加
 const addPermission = (row: Permission) => {

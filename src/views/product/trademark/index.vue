@@ -108,9 +108,12 @@ let trademarkParams = reactive<TradeMark>({
 const getHasTrademark = async (pager = 1) => {
   pageNo.value = pager
   let result: TradeMarkResponseData = await reqHasTrademark(pageNo.value, limit.value)
-  total.value = result.data.total
-  trademarkArr.value = result.data.records
-
+  if (result.code == 200) {
+    total.value = result.data.total
+    trademarkArr.value = result.data.records
+  } else {
+    ElMessage({ type: 'error', message: '获取品牌列表失败' })
+  }
 }
 //弹出对话框
 const addTrademark = () => {
