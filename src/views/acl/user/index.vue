@@ -113,12 +113,12 @@
 import { ref, onMounted, reactive, nextTick } from 'vue'
 import { reqSelectUser, reqRemoveUser, reqSetUserRole, reqUserInfo, reqAddOrUpdateUser, reqAllRole } from '@/api/aci/user/index'
 import type { SetRoleData, UserResponseData, Records, User, AllRoleResponseData, AllRole } from '@/api/aci/user/type'
-import useLayOutSettingStore from '@/store/modules/setting'
 import { ElMessage } from 'element-plus'
+import { useSearchReset, handleDelete, handleSave } from '@/composables'
+import { createMinLengthValidator } from '@/composables'
+
 let pageNo = ref<number>(1)
 let pageSize = ref<number>(5)
-//获取setting仓库
-let settingstore = useLayOutSettingStore()
 //用户信息
 let total = ref<number>(0)
 let userArr = ref<Records>([])
@@ -141,7 +141,6 @@ let userParams = reactive<User>({
 let allRole = ref<AllRole>([])
 //当前用户已有的值位
 let userRole = ref<AllRole>([])
-//获取全部用户信息
 
 //顶部复选框全选
 let checkAll = ref<boolean>(false)
@@ -149,20 +148,15 @@ let checkAll = ref<boolean>(false)
 let isIndeterminate = ref<boolean>(true)
 //准备一个数组批量id
 let selectIdArr = ref<User[]>([])
-//收集用户输入的关键字
-let keyword = ref<string>('')
+
 // 全选框发生变化
 let handleCheckAllChange = (val: boolean) => {
   userRole.value = val ? allRole.value : []
   isIndeterminate.value = false
-  // console.log(val);
 }
 const handleCheckedCitiesChange = (value: string[]) => {
-  // const checkedCount = value.length
-
   checkAll.value = value.length === allRole.value.length
   isIndeterminate.value = !(value.length === allRole.value.length)
-
 }
 
 
@@ -176,6 +170,8 @@ const getHasUser = async (pager = 1) => {
     userArr.value = result.data.records
   }
 }
+
+const { keyword, search, reset } = useSearchReset(getHasUser)
 
 //下拉菜单变化
 let handleSizeChange = () => {
@@ -210,64 +206,32 @@ const updateUser = (row: User) => {
 }
 //  保存 draw1分配角色
 const confirmClick = async () => {
-  //点击保存 前表单验证
   await formRef.value.validate();
-  let result = await reqAddOrUpdateUser(userParams)
-  if (result.code == 200) {
-    drawer.value = false
-    ElMessage({
-      type: 'success',
-      message: userParams.id ? '更新成功' : '添加成功'
-    })
 
-    getHasUser(userParams.id ? pageNo.value : 1);
-    // window重新加载
-    window.location.reload();
-  } else {
-    drawer.value = false
-    ElMessage({
-      type: 'error',
-      message: userParams.id ? '更新失败' : '添加失败'
-    })
-  }
+  await handleSave(
+    () => reqAddOrUpdateUser(userParams),
+    {
+      isUpdate: !!userParams.id,
+      onSuccess: () => {
+        drawer.value = false
+        getHasUser(userParams.id ? pageNo.value : 1);
+        window.location.reload();
+      },
+      onError: () => {
+        drawer.value = false
+      },
+    },
+  )
 }
 const cancelClick = () => {
   drawer.value = false
 }
 
 //校验用户规则
-const validatorUsername = (_rule: any, value: any, callBack: any) => {
-  //value 输入的值
-  if (value.trim().length >= 5) {
-    callBack()
-  } else {
-    callBack(new Error('用户长度应大于5位'))
-  }
-
-}
-
-const validatorname = (_rules: any, value: any, callBack: any) => {
-  if (value.trim().length >= 5) {
-    callBack()
-  } else {
-    callBack(new Error('用户昵称长度应大于5位'))
-  }
-
-}
-const validatorpassword = (_rules: any, value: any, callBack: any) => {
-  if (value.trim().length >= 6) {
-    callBack()
-  } else {
-    callBack(new Error('密码长度应大于6位'))
-  }
-
-}
-
-// 规则
 const rules = {
-  username: [{ required: true, trigger: 'blur', validator: validatorUsername }]
-  , name: [{ required: true, trigger: 'blur', validator: validatorname }]
-  , password: [{ required: true, trigger: 'blur', validator: validatorpassword }]
+  username: [{ required: true, trigger: 'blur', validator: createMinLengthValidator(5, '用户长度应大于5位') }],
+  name: [{ required: true, trigger: 'blur', validator: createMinLengthValidator(5, '用户昵称长度应大于5位') }],
+  password: [{ required: true, trigger: 'blur', validator: createMinLengthValidator(6, '密码长度应大于6位') }],
 }
 
 const setRole = async (row: User) => {
@@ -280,9 +244,6 @@ const setRole = async (row: User) => {
     userRole.value = result.data.assignRoles
     drawer1.value = true
   }
-  // console.log(result);
-
-
 }
 
 // draw1的确定 按钮
@@ -291,7 +252,6 @@ const save = async () => {
     userId: (userParams.id as number),
     roleIdList: userRole.value.map(item => item.id as number)
   }
-  // console.log(data);
 
   let result: any = await reqSetUserRole(data)
   if (result.code == 200) {
@@ -312,51 +272,33 @@ const save = async () => {
 }
 
 const deleteUser = async (num: number) => {
-  // console.log(11);
-
-  let result: any = await reqRemoveUser(num)
-  // console.log('ddd', result);
-
-  if (result.code == 200) {
-    ElMessage({ type: 'success', message: '删除成功' })
-    getHasUser(userArr.value.length > 1 ? pageNo.value : pageNo.value - 1)
-  } else {
-    ElMessage({ type: 'error', message: '删除失败' })
-  }
+  await handleDelete(
+    () => reqRemoveUser(num),
+    {
+      onSuccess: () => {
+        getHasUser(userArr.value.length > 1 ? pageNo.value : pageNo.value - 1)
+      },
+    },
+  )
 }
 
 //复选框选择table
-
 const selectChange = (value: any) => {
   console.log(value);
-
   selectIdArr.value = value
 }
 //批量删除的按钮
 const deleteSelectUser = async () => {
   let idList: any = selectIdArr.value.map(item => { return item.id })
-  const result: any = await reqSelectUser(idList)
-  console.log(result);
 
-  if (result.code == 200) {
-    ElMessage({ type: 'success', message: '删除成功' })
-    getHasUser(userArr.value.length > 1 ? pageNo.value : pageNo.value - 1)
-  } else {
-    ElMessage({ type: 'error', message: '删除失败' })
-
-  }
-}
-//搜索
-const search = () => {
-  console.log(111);
-  // keyword.value = ''
-  getHasUser()
-  keyword.value = ''
-
-}
-
-const reset = () => {
-  settingstore.refresh = !settingstore.refresh
+  await handleDelete(
+    () => reqSelectUser(idList),
+    {
+      onSuccess: () => {
+        getHasUser(userArr.value.length > 1 ? pageNo.value : pageNo.value - 1)
+      },
+    },
+  )
 }
 </script>
 <style lang="scss">
