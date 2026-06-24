@@ -31,7 +31,6 @@ let useUserStore = defineStore('User', {
   actions: {
     async userLogin(data: loginFormData) {
       let result: loginResponseData = await reqLogin(data)
-      console.log(result);
       if (result.code === 200) {
         const token = result.data
         this.token = token
@@ -45,7 +44,6 @@ let useUserStore = defineStore('User', {
       // 获取用户信息存仓库
       let result: userInfoResponseData = await reqUserInfo();
       if (result.code == 200) {
-        console.log(result.data);
         const data = result.data as any
         this.username = data.name;
         this.avatar = data.avatar;
@@ -62,7 +60,6 @@ let useUserStore = defineStore('User', {
     },
     async userLogout() {
       let result: any = await reqLogout()
-      console.log(result);
       if (result.code === 200) {
         this.token = ''
         this.username = ''

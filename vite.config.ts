@@ -28,7 +28,7 @@ export default defineConfig(({command,mode})=>{
       preprocessorOptions: {
         scss: {
           // javascriptEnabled: true,
-         additionalData: '@use "D:/files/vue3_admin_template/project/src/styles/variable.scss" as *;'
+         additionalData: `@use "${path.resolve(__dirname, 'src/styles/variable.scss')}" as *;`
         },
       },
     },

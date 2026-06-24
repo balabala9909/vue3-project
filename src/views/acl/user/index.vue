@@ -170,7 +170,6 @@ const getHasUser = async (pager = 1) => {
   pageNo.value = pager;
 
   let result: UserResponseData = await reqUserInfo(pageNo.value, pageSize.value, keyword.value)
-  console.log(result);
   if (result.code == 200) {
     total.value = result.data.total
     userArr.value = result.data.records
@@ -273,7 +272,6 @@ const rules = {
 const setRole = async (row: User) => {
   drawer1.value = true
   Object.assign(userParams, row)
-  console.log(userParams.id);
   let result: AllRoleResponseData = await reqAllRole((userParams.id as number))
   if (result.code == 200) {
     allRole.value = result.data.allRolesList
@@ -328,15 +326,12 @@ const deleteUser = async (num: number) => {
 //复选框选择table
 
 const selectChange = (value: any) => {
-  console.log(value);
-
   selectIdArr.value = value
 }
 //批量删除的按钮
 const deleteSelectUser = async () => {
   let idList: any = selectIdArr.value.map(item => { return item.id })
   const result: any = await reqSelectUser(idList)
-  console.log(result);
 
   if (result.code == 200) {
     ElMessage({ type: 'success', message: '删除成功' })
@@ -348,8 +343,6 @@ const deleteSelectUser = async () => {
 }
 //搜索
 const search = () => {
-  console.log(111);
-  // keyword.value = ''
   getHasUser()
   keyword.value = ''
 
