@@ -45,7 +45,7 @@
 import { ref, onMounted, reactive } from 'vue'
 import { reqDeleteMenu, reqAllPermission, reqAddOrUpdateMenu } from '@/api/aci/menu/index'
 import type { MenuParams, Permission, PermissionResponseData, PermisstionList } from '@/api/aci/menu/type'
-import { ElMessage } from 'element-plus'
+import { handleDelete, handleSave } from '@/composables'
 //存储菜单数组
 let PermissionArr = ref<PermisstionList>([])
 //控制对话框的显示和隐藏
@@ -63,7 +63,6 @@ onMounted(() => {
 const getHasPermission = async () => {
 
   let result: PermissionResponseData = await reqAllPermission()
-  // console.log(result);
   if (result.code == 200) {
     PermissionArr.value = result.data
   }
@@ -89,26 +88,34 @@ const updatePermission = (row: Permission) => {
 }
 //保存菜单
 const save = async () => {
-  let result = await reqAddOrUpdateMenu(menuData)
-  if (result.code == 200) {
-    dialogVisible.value = false
-    getHasPermission()
-    ElMessage({ type: 'success', message: menuData.id ? '修改成功' : '添加成功' })
-  } else {
-    ElMessage({ type: 'error', message: menuData.id ? '修改失败' : '添加失败' })
-  }
+  await handleSave(
+    () => reqAddOrUpdateMenu(menuData),
+    {
+      isUpdate: !!menuData.id,
+      successMsgUpdate: '修改成功',
+      successMsgAdd: '添加成功',
+      errorMsgUpdate: '修改失败',
+      errorMsgAdd: '添加失败',
+      onSuccess: () => {
+        dialogVisible.value = false
+        getHasPermission()
+      },
+    },
+  )
 }
 //删除
 const deletePermission = async (row: Permission) => {
-  let result = await reqDeleteMenu(row.id as number)
-  if (result.code == 200) {
-    dialogVisible.value = false
-    getHasPermission()
-    ElMessage({ type: 'success', message: '删除成功' })
-    getHasPermission()
-  } else {
-    ElMessage({ type: 'error', message: '删除失败' })
-  }
+  await handleDelete(
+    () => reqDeleteMenu(row.id as number),
+    {
+      successMsg: '删除成功',
+      errorMsg: '删除失败',
+      onSuccess: () => {
+        dialogVisible.value = false
+        getHasPermission()
+      },
+    },
+  )
 }
 </script>
 <style lang="scss"></style>

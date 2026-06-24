@@ -7,7 +7,7 @@
     column 列 -->
 
 
-    <el-table style="margin: 10px 0px;" border :data="trademarkArr">
+    <el-table style="margin: 10px 0px;" border :data="list">
       <el-table-column label="序号" width="80px" align="center" type="index"></el-table-column>
       <!-- <el-table-column label="品牌名称" prop="tmName"></el-table-column> -->
       <el-table-column label="品牌名称">
@@ -36,18 +36,9 @@
         </template>
       </el-table-column>
     </el-table>
-    <!-- 分页器组件
-     current-page当前页数页码 
-     page-size 每页显示个数条数
-     page-size 下拉菜单数据 
-     page-count
-     background 按钮颜色
-     layout 分页器六个子组件调整 ->顶到最右边
-     current-page 当前的页数
-     -->
     <!-- 分页器组件 -->
-    <el-pagination @size-change="sizeChange" @current-change="getHasTrademark" :pager-count="9"
-      v-model:current-page="pageNo" v-model:page-size="limit" :page-sizes="[3, 5, 7, 9]" :background="true"
+    <el-pagination @size-change="handleSizeChange" @current-change="fetchList" :pager-count="9"
+      v-model:current-page="pageNo" v-model:page-size="pageSize" :page-sizes="[3, 5, 7, 9]" :background="true"
       layout=" prev, pager, next, jumper ,->, sizes,total" :total="total" />
   </el-card>
 
@@ -82,36 +73,32 @@
 <script setup lang="ts">
 // 定义钩子类型
 import { ElMessage, type UploadProps } from 'element-plus'
-import { ref, onMounted, reactive, nextTick } from 'vue'
+import { ref, reactive, nextTick } from 'vue'
 import { reqHasTrademark, reqAddorUpdateTrademark, reqDeleteTrademark } from '@/api/product/trademark'
 import { type TradeMark, type Records, type TradeMarkResponseData } from '@/api/product/trademark/type'
+import { usePagedList } from '@/composables'
+import { handleDelete, handleSave } from '@/composables'
+import { createMinLengthValidator, createRequiredValidator } from '@/composables'
 //引用用户仓库
 import useUserStore from '@/store/modules/user'
 const userStore = useUserStore()
 const headers = { Token: userStore.token }
-let pageNo = ref<number>(1)
-let limit = ref<number>(3)
 //给表单起别名
 let formRef = ref()
 
 let dialogFormVisible = ref<boolean>(false)
 
-let total = ref<number>(0)
+const { pageNo, pageSize, total, list, fetchList, handleSizeChange, getPageAfterDelete } = usePagedList<Records[number]>({
+  fetchFn: (page, limit) => reqHasTrademark(page, limit) as Promise<any>,
+  defaultPageSize: 3,
+})
 
-let trademarkArr = ref<Records>([])
 //定义收集新增品牌数据
 let trademarkParams = reactive<TradeMark>({
   tmName: '',
   logoUrl: ''
 })
 
-const getHasTrademark = async (pager = 1) => {
-  pageNo.value = pager
-  let result: TradeMarkResponseData = await reqHasTrademark(pageNo.value, limit.value)
-  total.value = result.data.total
-  trademarkArr.value = result.data.records
-
-}
 //弹出对话框
 const addTrademark = () => {
   dialogFormVisible.value = true
@@ -120,8 +107,6 @@ const addTrademark = () => {
   trademarkParams.id = 0
   trademarkParams.tmName = ""
   trademarkParams.logoUrl = ""
-  // formRef.value?.clearValidate('tmName')
-  // formRef.value?.clearValidate('logoUrl')
   //更新后的组件实例dom
   nextTick(() => {
     formRef.value.clearValidate('tmName')
@@ -135,61 +120,34 @@ const updateTrademark = (row: TradeMark) => {
   })
   dialogFormVisible.value = true
   Object.assign(trademarkParams, row);
-  // trademarkParams.id = row.id
-  // trademarkParams.tmName = row.tmName
-  // trademarkParams.logoUrl = row.logoUrl
-
 }
 
 //对话框底部取消按钮
 const cancel = () => {
   dialogFormVisible.value = false
-
 }
 const confirm = async () => {
-  // dialogFormVisible.value = false
-  //在发起请求之前，对表单校验
-  //校验成功才执行后面的
   await formRef.value.validate();
 
-  const result = await reqAddorUpdateTrademark(trademarkParams)
-  console.log(result);
-
-  if (result.code == 200) {
-
-    dialogFormVisible.value = false
-    ElMessage({
-      type: 'success',
-      message: trademarkParams.id ? '修改品牌成功' : '添加品牌成功'
-    });
-    getHasTrademark(trademarkParams.id ? pageNo.value : 1);
-
-
-  } else {
-    dialogFormVisible.value = false
-    ElMessage({
-      type: 'error',
-      message: trademarkParams.id ? '修改品牌失败' : '添加品牌失败'
-    })
-    trademarkParams.tmName = ""
-    trademarkParams.logoUrl = ""
-  }
-}
-
-
-//挂载完毕的请求
-onMounted(() => {
-  getHasTrademark();
-})
-//回传数据 （当前页码）
-// const changePageNo = () => {
-//   getHasTrademark()
-// }
-//下拉菜单变化
-const sizeChange = () => {
-  // 页码发生变化，页码归一
-  // pageNo.value = 1;
-  getHasTrademark()
+  await handleSave(
+    () => reqAddorUpdateTrademark(trademarkParams),
+    {
+      isUpdate: !!trademarkParams.id,
+      successMsgUpdate: '修改品牌成功',
+      successMsgAdd: '添加品牌成功',
+      errorMsgUpdate: '修改品牌失败',
+      errorMsgAdd: '添加品牌失败',
+      onSuccess: () => {
+        dialogFormVisible.value = false
+        fetchList(trademarkParams.id ? pageNo.value : 1);
+      },
+      onError: () => {
+        dialogFormVisible.value = false
+        trademarkParams.tmName = ""
+        trademarkParams.logoUrl = ""
+      },
+    },
+  )
 }
 
 // 上传图片之前的钩子
@@ -220,52 +178,27 @@ const handleAvatarSuccess: UploadProps['onSuccess'] = (response) => {
   formRef.value.clearValidate('logoUrl');
 
 }
-// 校验名字方法
-const validatorTmName = (_rule: true, value: any, callback: any) => {
-  if (value.trim().length >= 2) {
-    callback()
-  } else {
-    callback(new Error('品牌名称大于等于2位'))
-  }
-
-}
-const validatorLogoUrl = (_rule: true, value: any, callback: any) => {
-  if (value) {
-    callback()
-  } else {
-    callback(new Error('LOGO图片不能为空'))
-  }
-  // console.log(123);
-}
-
 
 const rules = {
   tmName: [
-    // required 必须校验
-    // trigger
-    { required: true, trigger: 'blur', validator: validatorTmName }
+    { required: true, trigger: 'blur', validator: createMinLengthValidator(2, '品牌名称大于等于2位') }
   ],
   logoUrl: [
-    { required: true, validator: validatorLogoUrl }
+    { required: true, validator: createRequiredValidator('LOGO图片不能为空') }
   ]
 }
 //气泡确认框确认按钮的回调
 const removeTradeMark = async (id: number) => {
-  let result = await reqDeleteTrademark(id);
-  if (result.code == 200) {
-    ElMessage({
-      type: 'success',
-      message: '删除品牌成功'
-    });
-    // 再次获得数据
-    getHasTrademark(trademarkArr.value.length > 1 ? pageNo.value : pageNo.value - 1)
-  } else {
-    ElMessage({
-      type: 'error',
-      message: '删除品牌失败'
-    })
-  }
-
+  await handleDelete(
+    () => reqDeleteTrademark(id),
+    {
+      successMsg: '删除品牌成功',
+      errorMsg: '删除品牌失败',
+      onSuccess: () => {
+        fetchList(getPageAfterDelete())
+      },
+    },
+  )
 }
 
 </script>

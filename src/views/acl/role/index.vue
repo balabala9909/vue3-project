@@ -4,11 +4,11 @@
   <el-card>
     <el-form class="form">
       <el-form-item label="用户名：">
-        <el-input v-model="keywords" placeholder="请输入职位名"></el-input>
+        <el-input v-model="keyword" placeholder="请输入职位名"></el-input>
       </el-form-item>
       <el-form-item>
 
-        <el-button type="primary" size="default" :disabled="keywords.trim().length ? false : true"
+        <el-button type="primary" size="default" :disabled="keyword.trim().length ? false : true"
           @click="search">搜索</el-button>
         <el-button type="primary" size="default" @click="reset">重置</el-button>
 
@@ -82,21 +82,19 @@
   </el-drawer>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, reactive, nextTick } from 'vue'
+import { ref, reactive, nextTick } from 'vue'
 import { reqDeleteList, reqAddMenuList, reqAllMenuList, reqAllRoleList, reqAddOrUpdateRole } from '@/api/aci/role/index'
-import type { MenuResponseData, RoleResponseData, RoleData, Records, MenuList } from '@/api/aci/role/type'
-import useLayOutSettingStore from '@/store/modules/setting'
+import type { MenuResponseData, RoleData, Records, MenuList } from '@/api/aci/role/type'
 import { ElMessage } from 'element-plus'
+import { useSearchReset, handleDelete, handleSave } from '@/composables'
+import { createMinLengthValidator } from '@/composables'
 
-const settingstore = useLayOutSettingStore()
 //控制权限管理的对话框
 const drawer1 = ref<boolean>(false)
 //控制对话框的显示和隐藏
 let dialogVisite = ref<boolean>(false)
 let pageNo = ref<number>(1)
 let pageSize = ref<number>(5)
-//输入的字符
-let keywords = ref<string>('')
 //收集角色
 let AllRole = ref<Records>([])
 //获取form组件实例
@@ -114,31 +112,26 @@ let defaultCheckedKeys = ref<number[]>([])
 const sizechange = () => {
   getHasRole()
 }
-//挂载的时候
-onMounted(() => {
-  getHasRole()
-})
+
 //获取用户角色
 const getHasRole = async (pager = 1) => {
   pageNo.value = pager
-  let result: RoleResponseData = await reqAllRoleList(pageNo.value, pageSize.value, keywords.value)
+  let result = await reqAllRoleList(pageNo.value, pageSize.value, keyword.value)
   console.log(result);
   total.value = result.data.total
   AllRole.value = result.data.records
-  // console.log(AllRole.value);
+}
 
-  //搜索
-}
-const search = () => {
+const { keyword, search, reset } = useSearchReset(getHasRole)
+
+//挂载的时候
+import { onMounted } from 'vue'
+onMounted(() => {
   getHasRole()
-}
-//重置
-const reset = () => {
-  settingstore.refresh = !settingstore.refresh
-}
+})
+
 //添加职位
 const addRole = () => {
-  // let result = await reqAddOrUpdateRole(row)
   dialogVisite.value = true
   Object.assign(RoleParams, {
     roleName: '',
@@ -161,46 +154,33 @@ const RoleParams = reactive<RoleData>({
   roleName: ''
 })
 
-//role校验规则
-const validatorRoleName = (_rule: any, value: any, callBack: any) => {
-  if (value.trim().length >= 2) {
-    callBack()
-  } else {
-    callBack(new Error('职位名称至少为2位'))
-  }
-}
 //添加校验规则
 const rules = {
   roleName: [
-    { required: true, trigger: 'blur', validator: validatorRoleName }
+    { required: true, trigger: 'blur', validator: createMinLengthValidator(2, '职位名称至少为2位') }
   ]
 }
 //保存校验规则
 const save = async () => {
   await form.value.validate()
-  const result = await reqAddOrUpdateRole(RoleParams)
-  console.log(result);
-  if (result.code == 200) {
-    ElMessage({
-      type: 'success',
-      message: RoleParams.id ? '更新职位成功' : '添加职位成功'
-    })
-    dialogVisite.value = false
-    getHasRole(RoleParams.id ? pageNo.value : 1)
-  } else {
-    ElMessage({
-      type: 'error',
-      message: RoleParams.id ? '更新职位失败' : '添加职位失败'
-    })
 
-
-  }
-
+  await handleSave(
+    () => reqAddOrUpdateRole(RoleParams),
+    {
+      isUpdate: !!RoleParams.id,
+      successMsgUpdate: '更新职位成功',
+      successMsgAdd: '添加职位成功',
+      errorMsgUpdate: '更新职位失败',
+      errorMsgAdd: '添加职位失败',
+      onSuccess: () => {
+        dialogVisite.value = false
+        getHasRole(RoleParams.id ? pageNo.value : 1)
+      },
+    },
+  )
 }
 //拿到四级的select
 const filterSelectArr = (AllData: any, initArr: any) => {
-  // console.log('11111', AllData);
-
   AllData.forEach((item: any) => {
     if (item.select && item.level == 4) {
 
@@ -229,18 +209,6 @@ const setPromisstion = async (row: RoleData) => {
 
 }
 
-//树形控件
-// import type { TreeNode, TreeNodeData } from 'element-plus'
-// import { fa } from 'element-plus/es/locale/index.mjs'
-
-// interface Tree {
-//   id?: string
-//   value?: string
-//   label?: string
-//   isPenultimate?: boolean
-//   children?: MenuList,
-
-// }
 const defaultProps = {
   children: 'children',
   label: 'name'
@@ -250,7 +218,6 @@ const confirmClick = async () => {
   let arr = treev2.value.getCheckedKeys()
   let arr1 = treev2.value.getHalfCheckedKeys()
   let permissionId = arr.concat(arr1)
-  // console.log('11111111111', permissionId);
   let roleid = (RoleParams.id as number)
   let result: any = await reqAddMenuList(roleid, permissionId)
   console.log('2', result);
@@ -263,17 +230,16 @@ const confirmClick = async () => {
 }
 
 const deleteRole = async (id: number) => {
-  let result: any = await reqDeleteList(id)
-  console.log('3', result);
-
-  if (result.code == 200) {
-
-    ElMessage({ type: 'success', message: '删除成功' })
-    getHasRole(AllRole.value.length > 1 ? pageNo.value : pageNo.value - 1)
-
-  } else {
-    ElMessage({ type: 'error', message: '修改失败' })
-  }
+  await handleDelete(
+    () => reqDeleteList(id),
+    {
+      successMsg: '删除成功',
+      errorMsg: '修改失败',
+      onSuccess: () => {
+        getHasRole(AllRole.value.length > 1 ? pageNo.value : pageNo.value - 1)
+      },
+    },
+  )
 }
 </script>
 

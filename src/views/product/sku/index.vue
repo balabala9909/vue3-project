@@ -1,6 +1,6 @@
 <template>
   <el-card>
-    <el-table border style="margin: 10px 0px;" :data="skuArr">
+    <el-table border style="margin: 10px 0px;" :data="list">
       <el-table-column label="序号" type="index" align="center" width="80px"></el-table-column>
       <el-table-column label="名称" width="200px" show-overflow-tooltip prop="skuName"></el-table-column>
       <el-table-column label="描述" width="200px" show-overflow-tooltip prop="skuDesc"></el-table-column>
@@ -28,8 +28,8 @@
       </el-table-column>
     </el-table>
     <el-pagination v-model:current-page="pageNo" v-model:page-size="pageSize" :page-sizes="[10, 20, 30, 40]"
-      :background="true" layout=" prev, pager, next, jumper,->,sizes,total" :total="total" @current-change="getHasSku"
-      @size-change="handler" />
+      :background="true" layout=" prev, pager, next, jumper,->,sizes,total" :total="total" @current-change="fetchList"
+      @size-change="handleSizeChange" />
     <!-- 抽屉组件 -->
 
     <el-drawer v-model="drawer" direction="rtl">
@@ -90,44 +90,22 @@
   </el-card>
 </template>
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { reqRemoveSku, reqSkuInfo, reqCancelSale, reqSaleSku, reqSkuList } from '@/api/product/sku/index'
-import type { SkuInfoData, SkuResponseoData, SkuData } from '@/api/product/sku/type';
+import type { SkuInfoData, SkuData } from '@/api/product/sku/type';
 import { ElMessage } from 'element-plus';
+import { usePagedList, handleDelete } from '@/composables';
 
 //抽屉的显示隐藏
 let drawer = ref<boolean>(false)
-//当前页码
-let pageNo = ref<number>(1);
-//每页展示几条数组
-let pageSize = ref<number>(10);
-//sku总量
-let total = ref<number>(0);
-//sku数组
-let skuArr = ref<SkuData[]>([])
 //sku
 let skuInfo = ref<any>({})
-//获取sku数据
-onMounted(() => {
-  getHasSku()
+
+const { pageNo, pageSize, total, list, fetchList, handleSizeChange, getPageAfterDelete } = usePagedList<SkuData>({
+  fetchFn: (page, limit) => reqSkuList(page, limit) as Promise<any>,
+  defaultPageSize: 10,
 })
-const getHasSku = async (pager = 1) => {
-  pageNo.value = pager
-  let result: SkuResponseoData = await reqSkuList(pageNo.value, pageSize.value)
-  // console.log(result);
-  if (result.code == 200) {
-    total.value = result.data.total;
-    skuArr.value = result.data.records;
-  }
 
-}
-// 当前页码大小变化 自动注入当前页数
-const handler = (num: number) => {
-  // pageSize.value= num;
-  getHasSku()
-  console.log(num);
-
-}
 //上架或下架
 const updataSale = async (row: SkuData) => {
   console.log(row.isSale);
@@ -141,7 +119,7 @@ const updataSale = async (row: SkuData) => {
     row.isSale = 0
 
     //获取更新完毕的spu
-    getHasSku(pageNo.value)
+    fetchList(pageNo.value)
   } else {
     await reqSaleSku((row.id as number));
     ElMessage({
@@ -149,7 +127,7 @@ const updataSale = async (row: SkuData) => {
       message: '上架成功'
     })
     //获取更新完毕的spu
-    getHasSku(pageNo.value)
+    fetchList(pageNo.value)
     row.isSale = 1
   }
 }
@@ -169,25 +147,19 @@ const findSku = async (row: SkuData) => {
   // 存储sku
   skuInfo.value = result.data
   console.log(result);
-
-  // console.log(skuInfo.value);
-
 }
 
 const RemoveSku = async (id: number) => {
-  let result: any = await reqRemoveSku(id)
-  if (result.code == 200) {
-    ElMessage({
-      type: 'success',
-      message: '删除成功'
-    })
-    getHasSku(skuArr.value.length > 1 ? pageNo.value : pageNo.value - 1)
-  } else {
-    ElMessage({
-      type: 'error',
-      message: '系统数据删除失败'
-    })
-  }
+  await handleDelete(
+    () => reqRemoveSku(id),
+    {
+      successMsg: '删除成功',
+      errorMsg: '系统数据删除失败',
+      onSuccess: () => {
+        fetchList(getPageAfterDelete())
+      },
+    },
+  )
 }
 </script>
 <style lang="scss" scoped>
