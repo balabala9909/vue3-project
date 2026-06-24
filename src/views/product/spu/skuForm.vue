@@ -115,23 +115,21 @@ let skuParams = reactive<SkuData>({
 
 //获取父组件的数据
 const initSkuData = async (c1Id: number | string, c2Id: number | string, spu: any) => {
-  // console.log(1111111111111);
-  console.log(spu);
-
   skuParams.cateGory3Id = spu.category3Id;
   skuParams.spuId = spu.id;
   skuParams.tmId = spu.tmId;
 
-  //获取平台属性
-  let result: any = await reqAttr(c1Id, c2Id, spu.category3Id)
-  //获取对应的销售属性
-  let result1: any = await reqSpuHasSaleAttr(spu.id)
-  //获取照片墙
-  let result2: any = await reqSpuImageList(spu.id)
+  try {
+    let result: any = await reqAttr(c1Id, c2Id, spu.category3Id)
+    let result1: any = await reqSpuHasSaleAttr(spu.id)
+    let result2: any = await reqSpuImageList(spu.id)
 
-  attrArr.value = result.data;
-  saleArr.value = result1.data;
-  imgArr.value = result2.data
+    attrArr.value = result.data;
+    saleArr.value = result1.data;
+    imgArr.value = result2.data
+  } catch {
+    ElMessage({ type: 'error', message: '获取SKU数据失败' })
+  }
 }
 
 //图片点击事件设置默认

@@ -34,7 +34,11 @@ router.beforeEach(async (to:any, _from, next) => {
           next({...to})
         }catch(error){
           // token过期
-         await userStore.userLogout();
+          try {
+            await userStore.userLogout();
+          } catch {
+            // logout API may fail if token is already expired; clear local state anyway
+          }
           next({path:'/login',query:{redirect:to.path}})
 
         }

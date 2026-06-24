@@ -122,12 +122,12 @@ onMounted(() => {
 const getHasRole = async (pager = 1) => {
   pageNo.value = pager
   let result: RoleResponseData = await reqAllRoleList(pageNo.value, pageSize.value, keywords.value)
-  console.log(result);
-  total.value = result.data.total
-  AllRole.value = result.data.records
-  // console.log(AllRole.value);
-
-  //搜索
+  if (result.code == 200) {
+    total.value = result.data.total
+    AllRole.value = result.data.records
+  } else {
+    ElMessage({ type: 'error', message: '获取角色列表失败' })
+  }
 }
 const search = () => {
   getHasRole()
@@ -250,15 +250,15 @@ const confirmClick = async () => {
   let arr = treev2.value.getCheckedKeys()
   let arr1 = treev2.value.getHalfCheckedKeys()
   let permissionId = arr.concat(arr1)
-  // console.log('11111111111', permissionId);
   let roleid = (RoleParams.id as number)
   let result: any = await reqAddMenuList(roleid, permissionId)
-  console.log('2', result);
 
   if (result.code == 200) {
     drawer1.value = false
     ElMessage({ type: 'success', message: '修改成功' })
     window.location.reload()
+  } else {
+    ElMessage({ type: 'error', message: '分配权限失败' })
   }
 }
 

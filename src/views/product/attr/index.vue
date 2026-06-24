@@ -153,11 +153,11 @@ watch(() => categoryStore.c3id, () => {
 
 const getAttr = async () => {
   const { c1id, c2id, c3id } = categoryStore
-  console.log(c1id, c2id, c3id);
   let result: AttrResponseData = await reqAttr(c1id, c2id, c3id)
-  // console.log(result);
   if (result.code == 200) {
     attrArr.value = result.data
+  } else {
+    ElMessage({ type: 'error', message: '获取属性数据失败' })
   }
 }
 //修改添加属性的组件出现

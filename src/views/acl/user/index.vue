@@ -170,10 +170,11 @@ const getHasUser = async (pager = 1) => {
   pageNo.value = pager;
 
   let result: UserResponseData = await reqUserInfo(pageNo.value, pageSize.value, keyword.value)
-  console.log(result);
   if (result.code == 200) {
     total.value = result.data.total
     userArr.value = result.data.records
+  } else {
+    ElMessage({ type: 'error', message: '获取用户列表失败' })
   }
 }
 
@@ -273,16 +274,15 @@ const rules = {
 const setRole = async (row: User) => {
   drawer1.value = true
   Object.assign(userParams, row)
-  console.log(userParams.id);
   let result: AllRoleResponseData = await reqAllRole((userParams.id as number))
   if (result.code == 200) {
     allRole.value = result.data.allRolesList
     userRole.value = result.data.assignRoles
     drawer1.value = true
+  } else {
+    ElMessage({ type: 'error', message: '获取角色数据失败' })
+    drawer1.value = false
   }
-  // console.log(result);
-
-
 }
 
 // draw1的确定 按钮
