@@ -40,16 +40,7 @@ app.use(GlobalComponents)
 
 
 
-//测试假接口
-// import axios from 'axios';
-// axios({
-//   url:'/api/user/login',
-//   method:'post',
-//   data:{
-//     username:'admin',
-//     password:'111111'
-//   }
-// })
+
 
 
 

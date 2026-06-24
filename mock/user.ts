@@ -1,5 +1,5 @@
-//用户信息数据
-//createUserList:函数执行返回数组，包含两个用户信息
+// WARNING: This mock data is for LOCAL DEVELOPMENT ONLY.
+// Do NOT deploy mock endpoints or credentials to production.
 
 function createUserList() {
     return [
@@ -8,24 +8,24 @@ function createUserList() {
             avatar:
                 'https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif',
             username: 'admin',
-            password: '111111',
+            password: 'dev_only_admin_123',
             desc: '平台管理员',
             roles: ['平台管理员'],
             buttons: ['cuser.detail'],
             routes: ['home'],
-            token: 'Admin Token',
+            token: 'mock-admin-token-dev-only',
         },
         {
             userId: 2,
             avatar:
                 'https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif',
             username: 'system',
-            password: '111111',
+            password: 'dev_only_system_123',
             desc: '系统管理员',
             roles: ['系统管理员'],
             buttons: ['cuser.detail', 'cuser.user'],
             routes: ['home'],
-            token: 'System Token',
+            token: 'mock-system-token-dev-only',
         },
     ]
 }

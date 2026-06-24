@@ -37,7 +37,7 @@ let $router = useRouter()
 let $route = useRoute()
 //登录加载的按钮
 let loading = ref(false)
-const loginForm = reactive({ username: 'admin', password: '111111' })
+const loginForm = reactive({ username: '', password: '' })
 //收集账号
 let loginForms = ref()
 //获取el-form组件
@@ -49,9 +49,11 @@ const login = async () => {
   loading.value = true
   try {
     //保证登录成功
-    const redirect: any = $route.query.redirect
+    const redirect: string = ($route.query.redirect as string) || '/'
     await userStore.userLogin(loginForm)
-    $router.push({ path: redirect || '/' })
+    // Only allow internal redirects to prevent open redirect attacks
+    const safeRedirect = redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+    $router.push({ path: safeRedirect })
     //成功
     ElNotification({
       type: 'success'
